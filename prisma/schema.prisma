@@ -1,0 +1,222 @@
+// Prisma 7: the connection URL lives in prisma.config.ts, not here.
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─────────────────────────────────────────────────────────────
+// Auth (shape required by Better Auth — see lib/auth.ts)
+// ─────────────────────────────────────────────────────────────
+
+model User {
+  id              String   @id
+  // Better Auth requires `name`; we fill it with "firstName lastName".
+  name            String
+  firstName       String
+  lastName        String
+  username        String   @unique // normalized (lowercase) by the username plugin
+  displayUsername String?
+  email           String   @unique
+  emailVerified   Boolean  @default(false)
+  image           String?
+  // Currency every account's `rate` converts into when computing the total balance.
+  baseCurrency    String   @default("USD") @db.Char(3)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  sessions      Session[]
+  authAccounts  AuthAccount[]
+  accounts      Account[]
+  institutions  Institution[]
+  categories    Category[]
+  tags          Tag[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@map("session")
+}
+
+// Better Auth's "account" (login method; holds the password hash for
+// email/password sign-in). Renamed so it doesn't clash with the money `Account`.
+model AuthAccount {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("auth_account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Domain
+// ─────────────────────────────────────────────────────────────
+
+/// The organisation holding an account's money: a specific bank ("Bank Mellat"),
+/// card issuer, wallet provider ("PayPal"), broker… The *kind* of account is
+/// `Account.type`, not this. `userId = null` → global/seeded entry visible to
+/// everyone; otherwise a custom entry created by that user.
+model Institution {
+  id        String   @id @default(cuid())
+  title     String
+  icon      String? // logo URL or icon key
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  accounts Account[]
+
+  @@index([userId])
+  @@map("institution")
+}
+
+enum AccountType {
+  CASH
+  BANK
+  CREDIT_CARD
+  DIGITAL_WALLET
+  INVESTMENT
+  OTHER
+}
+
+model Account {
+  id             String       @id @default(cuid())
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  type           AccountType  @default(BANK)
+  /// Optional: null for cash or when the user doesn't care to pick one.
+  institutionId  String?
+  institution    Institution? @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+  currency       String       @default("USD") @db.Char(3) // ISO 4217
+  initialBalance Decimal       @default(0) @db.Decimal(20, 2)
+  /// Multiplier converting this account's currency into the user's baseCurrency.
+  rate           Decimal       @default(1) @db.Decimal(20, 8)
+  description    String?       @db.Text
+  isArchived     Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  transactions Transaction[]
+
+  @@unique([userId, name])
+  @@index([institutionId])
+  @@map("account")
+}
+
+enum CategoryType {
+  INCOME
+  EXPENSE
+}
+
+/// Two-level (or deeper) tree via `parent`. A transaction points at a single
+/// category — a parent or a child — so "subCategory" is derived, never stored.
+model Category {
+  id        String       @id @default(cuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  type      CategoryType
+  parentId  String?
+  parent    Category?    @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children  Category[]   @relation("CategoryTree")
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  transactions Transaction[]
+
+  @@unique([userId, parentId, title])
+  @@index([parentId])
+  @@map("category")
+}
+
+model Tag {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  transactions Transaction[]
+
+  @@unique([userId, title])
+  @@map("tag")
+}
+
+/// Direction of money for the account the transaction belongs to.
+/// A transfer is two linked rows: TRANSFER_OUT on the source account and
+/// TRANSFER_IN on the destination (each in its own account's currency).
+enum TransactionType {
+  INCOME
+  EXPENSE
+  TRANSFER_IN
+  TRANSFER_OUT
+}
+
+model Transaction {
+  id          String          @id @default(cuid())
+  accountId   String
+  account     Account         @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  type        TransactionType
+  /// Always positive; `type` decides whether it adds to or subtracts from the balance.
+  amount      Decimal         @db.Decimal(20, 2)
+  occurredAt  DateTime        @default(now())
+  /// Required for INCOME/EXPENSE (enforced in the service layer), null for transfers.
+  categoryId  String?
+  category    Category?       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  tags        Tag[]
+  description String?         @db.Text
+
+  /// Set on the TRANSFER_OUT leg, pointing at its TRANSFER_IN leg.
+  transferPeerId String?      @unique
+  transferPeer   Transaction? @relation("TransferPeer", fields: [transferPeerId], references: [id], onDelete: Cascade)
+  transferPeerOf Transaction? @relation("TransferPeer")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([accountId, occurredAt])
+  @@index([categoryId])
+  @@map("transaction")
+}

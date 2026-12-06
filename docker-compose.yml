@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jibjam
+      POSTGRES_PASSWORD: jibjam
+      POSTGRES_DB: jibjam
+    # 5434 on the host: 5432 and 5433 are taken by locally installed Postgres 13 and 17.
+    ports:
+      - "5434:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
