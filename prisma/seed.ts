@@ -44,6 +44,18 @@ const GLOBAL_INSTITUTIONS: { title: string; icon?: string }[] = [
   // Joint banks
   { title: "بانک تجارت ایران و اروپا", icon: "/icons/Banks/Iran_Europe.svg" },
   { title: "بانک مشترک ایران و ونزوئلا", icon: "/icons/Banks/Iran_Venezuela.svg" },
+  // Neo banks
+  { title: "باجت", icon: "/icons/Banks/Bajet.svg" },
+  { title: "بانکینو", icon: "/icons/Banks/Bankino.svg" },
+  { title: "بلو", icon: "/icons/Banks/Blu.svg" },
+  { title: "فراز بانک", icon: "/icons/Banks/Faraz_Bank.svg" },
+  { title: "متابانک", icon: "/icons/Banks/Meta_Bank.svg" },
+  { title: "امید بانک", icon: "/icons/Banks/Omid_Bank.svg" },
+  { title: "کیو بانک", icon: "/icons/Banks/Q_Bank.svg" },
+  { title: "رد بانک", icon: "/icons/Banks/Red_Bank.svg" },
+  { title: "سپینو", icon: "/icons/Banks/Sepino.svg" },
+  { title: "توبانک", icon: "/icons/Banks/Tu-Bank.svg" },
+  { title: "ویپاد", icon: "/icons/Banks/Wepod.svg" },
 ];
 
 async function main() {
