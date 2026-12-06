@@ -9,34 +9,41 @@ const prisma = new PrismaClient({
 /**
  * Global institutions (userId = null), visible to every user.
  * Users can add their own institutions for anything missing here.
- * Re-running the seed only adds missing titles; it never deletes.
+ * `icon` is a public URL (files live in public/icons/Banks).
+ * Re-running the seed adds missing titles and syncs icons; it never deletes.
  */
 const GLOBAL_INSTITUTIONS: { title: string; icon?: string }[] = [
-  { title: "بانک ملی ایران" },
-  { title: "بانک ملت" },
-  { title: "بانک صادرات ایران" },
-  { title: "بانک تجارت" },
-  { title: "بانک سپه" },
-  { title: "بانک مسکن" },
-  { title: "بانک کشاورزی" },
-  { title: "بانک رفاه کارگران" },
-  { title: "پست بانک ایران" },
-  { title: "بانک صنعت و معدن" },
-  { title: "بانک توسعه تعاون" },
-  { title: "بانک توسعه صادرات ایران" },
-  { title: "بانک پارسیان" },
-  { title: "بانک پاسارگاد" },
-  { title: "بانک سامان" },
-  { title: "بانک اقتصاد نوین" },
-  { title: "بانک شهر" },
-  { title: "بانک دی" },
-  { title: "بانک سرمایه" },
-  { title: "بانک کارآفرین" },
-  { title: "بانک خاورمیانه" },
-  { title: "بانک گردشگری" },
-  { title: "بانک ایران زمین" },
-  { title: "بانک قرض‌الحسنه رسالت" },
-  { title: "بانک قرض‌الحسنه مهر ایران" },
+  { title: "بانک ملی ایران", icon: "/icons/Banks/Melli.svg" },
+  { title: "بانک ملت", icon: "/icons/Banks/Mellat.svg" },
+  { title: "بانک صادرات ایران", icon: "/icons/Banks/Saderat.svg" },
+  { title: "بانک تجارت", icon: "/icons/Banks/Tejarat.svg" },
+  { title: "بانک سپه", icon: "/icons/Banks/Sepah.svg" },
+  { title: "بانک مسکن", icon: "/icons/Banks/Maskan.svg" },
+  { title: "بانک کشاورزی", icon: "/icons/Banks/Keshavarzi.svg" },
+  { title: "بانک رفاه کارگران", icon: "/icons/Banks/Refah.svg" },
+  { title: "پست بانک ایران", icon: "/icons/Banks/Postbank.svg" },
+  { title: "بانک صنعت و معدن", icon: "/icons/Banks/Sanat_Madan.svg" },
+  { title: "بانک توسعه تعاون", icon: "/icons/Banks/Tosee_Taavon.svg" },
+  { title: "بانک توسعه صادرات ایران", icon: "/icons/Banks/Tosee_Saderat.svg" },
+  { title: "بانک پارسیان", icon: "/icons/Banks/Parsian.svg" },
+  { title: "بانک پاسارگاد", icon: "/icons/Banks/Pasargad.svg" },
+  { title: "بانک سامان", icon: "/icons/Banks/Saman.svg" },
+  { title: "بانک اقتصاد نوین", icon: "/icons/Banks/Eghtesad_Novin.svg" },
+  { title: "بانک شهر", icon: "/icons/Banks/Shahr.svg" },
+  { title: "بانک دی", icon: "/icons/Banks/Dey.svg" },
+  { title: "بانک سرمایه", icon: "/icons/Banks/Sarmayeh.svg" },
+  { title: "بانک کارآفرین", icon: "/icons/Banks/Karafarin.svg" },
+  { title: "بانک خاورمیانه", icon: "/icons/Banks/Khavar_Mianeh.svg" },
+  { title: "بانک گردشگری", icon: "/icons/Banks/Gardeshgari.svg" },
+  { title: "بانک ایران زمین", icon: "/icons/Banks/Iran_Zamin.svg" },
+  { title: "بانک قرض‌الحسنه رسالت", icon: "/icons/Banks/Resalat.svg" },
+  { title: "بانک قرض‌الحسنه مهر ایران", icon: "/icons/Banks/Mehr_Iran.svg" },
+  // Credit institutions
+  { title: "موسسه اعتباری ملل", icon: "/icons/Banks/Melall.svg" },
+  { title: "موسسه اعتباری توسعه", icon: "/icons/Banks/Tosee.svg" },
+  // Joint banks
+  { title: "بانک تجارت ایران و اروپا", icon: "/icons/Banks/Iran_Europe.svg" },
+  { title: "بانک مشترک ایران و ونزوئلا", icon: "/icons/Banks/Iran_Venezuela.svg" },
 ];
 
 async function main() {
@@ -45,6 +52,8 @@ async function main() {
       where: { userId: null, title: institution.title },
     });
     if (!exists) await prisma.institution.create({ data: institution });
+    else if (exists.icon !== (institution.icon ?? null))
+      await prisma.institution.update({ where: { id: exists.id }, data: { icon: institution.icon ?? null } });
   }
   console.log(`Seeded ${GLOBAL_INSTITUTIONS.length} global institutions.`);
 }
