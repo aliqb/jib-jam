@@ -24,7 +24,7 @@ model User {
   emailVerified   Boolean  @default(false)
   image           String?
   // Currency every account's `rate` converts into when computing the total balance.
-  baseCurrency    String   @default("USD") @db.Char(3)
+  baseCurrency    String   @default("IRR") @db.Char(3)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -128,7 +128,7 @@ model Account {
   /// Optional: null for cash or when the user doesn't care to pick one.
   institutionId  String?
   institution    Institution? @relation(fields: [institutionId], references: [id], onDelete: SetNull)
-  currency       String       @default("USD") @db.Char(3) // ISO 4217
+  currency       String       @default("IRR") @db.Char(3) // ISO 4217
   initialBalance Decimal       @default(0) @db.Decimal(20, 2)
   /// Multiplier converting this account's currency into the user's baseCurrency.
   rate           Decimal       @default(1) @db.Decimal(20, 8)

@@ -13,7 +13,7 @@ export const auth = betterAuth({
     additionalFields: {
       firstName: { type: "string", required: true },
       lastName: { type: "string", required: true },
-      baseCurrency: { type: "string", required: false, defaultValue: "USD" },
+      baseCurrency: { type: "string", required: false, defaultValue: "IRR" },
     },
   },
   // Better Auth's credential table is renamed so it doesn't clash with our money `Account`.
