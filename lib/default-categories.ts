@@ -4,14 +4,14 @@ type DefaultCategory = { title: string; type: CategoryType; children?: string[] 
 
 /** Starter categories every new user gets; they can edit or delete them. */
 export const DEFAULT_CATEGORIES: DefaultCategory[] = [
-  { title: "Salary", type: "INCOME" },
-  { title: "Gifts", type: "INCOME" },
-  { title: "Other income", type: "INCOME" },
-  { title: "Food", type: "EXPENSE", children: ["Groceries", "Restaurants"] },
-  { title: "Transport", type: "EXPENSE", children: ["Fuel", "Public transport", "Taxi"] },
-  { title: "Housing", type: "EXPENSE", children: ["Rent", "Utilities"] },
-  { title: "Health", type: "EXPENSE" },
-  { title: "Shopping", type: "EXPENSE" },
-  { title: "Entertainment", type: "EXPENSE" },
-  { title: "Other expense", type: "EXPENSE" },
+  { title: "حقوق", type: "INCOME" },
+  { title: "هدایا", type: "INCOME" },
+  { title: "سایر درآمدها", type: "INCOME" },
+  { title: "خوراک و غذا", type: "EXPENSE", children: ["مواد غذایی", "رستوران"] },
+  { title: "حمل‌ونقل", type: "EXPENSE", children: [ "حمل‌ونقل عمومی", "تاکسی"] },
+  { title: "مسکن", type: "EXPENSE", children: ["اجاره", "قبوض و خدمات"] },
+  { title: "سلامت و درمان", type: "EXPENSE" },
+  { title: "خرید", type: "EXPENSE" },
+  { title: "تفریح و سرگرمی", type: "EXPENSE" },
+  { title: "سایر هزینه‌ها", type: "EXPENSE" },
 ];
