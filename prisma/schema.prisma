@@ -155,12 +155,14 @@ enum CategoryType {
 
 /// Two-level (or deeper) tree via `parent`. A transaction points at a single
 /// category — a parent or a child — so "subCategory" is derived, never stored.
+/// `type = null` → usable for both income and expense. A child of a typed
+/// parent has the parent's type; a child of a null-typed parent can be either.
 model Category {
   id        String       @id @default(cuid())
   userId    String
   user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   title     String
-  type      CategoryType
+  type      CategoryType?
   parentId  String?
   parent    Category?    @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
   children  Category[]   @relation("CategoryTree")

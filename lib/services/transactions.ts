@@ -81,7 +81,8 @@ export async function getTransaction(userId: string, id: string) {
 
 async function requireMatchingCategory(userId: string, categoryId: string, type: "INCOME" | "EXPENSE") {
   const category = await requireCategory(userId, categoryId);
-  if (category.type !== type) {
+  // A category with no type is usable for both income and expense.
+  if (category.type && category.type !== type) {
     throw badRequest(`Category type doesn't match the transaction type`, [
       { path: "categoryId", message: `Pick a ${type} category` },
     ]);

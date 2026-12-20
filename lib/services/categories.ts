@@ -51,7 +51,7 @@ export async function getCategorySubtreeIds(userId: string, rootId: string) {
 
 export async function listCategories(userId: string, query: ListCategoriesQuery) {
   const rows = await prisma.category.findMany({
-    where: { userId, ...(query.type && { type: query.type }) },
+    where: { userId, ...(query.type && { OR: [{ type: query.type }, { type: null }] }) },
     select: categorySelect,
     orderBy: { title: "asc" },
   });
@@ -92,21 +92,23 @@ async function assertTitleAvailable(userId: string, parentId: string | null, tit
 
 export async function createCategory(userId: string, input: CreateCategoryInput) {
   const parentId = input.parentId ?? null;
-  let type = input.type;
+  let type = input.type ?? null;
 
   if (parentId) {
     const parent = await requireCategory(userId, parentId, "parentId");
-    if (type && type !== parent.type) {
-      throw badRequest("A subcategory must have the same type as its parent", [
-        { path: "type", message: `Parent is ${parent.type}` },
-      ]);
+    if (parent.type) {
+      if (type && type !== parent.type) {
+        throw badRequest("A subcategory must have the same type as its parent", [
+          { path: "type", message: `Parent is ${parent.type}` },
+        ]);
+      }
+      type = parent.type;
     }
-    type = parent.type;
   }
 
   await assertTitleAvailable(userId, parentId, input.title);
   return prisma.category.create({
-    data: { userId, title: input.title, type: type!, parentId },
+    data: { userId, title: input.title, type, parentId },
     select: categorySelect,
   });
 }
@@ -119,7 +121,8 @@ export async function updateCategory(userId: string, id: string, input: UpdateCa
 
   if (input.parentId) {
     const parent = await requireCategory(userId, input.parentId, "parentId");
-    if (parent.type !== existing.type) {
+    // A null-typed (both) parent accepts any child; a typed one only the same type.
+    if (parent.type && parent.type !== existing.type) {
       throw badRequest("A subcategory must have the same type as its parent", [
         { path: "parentId", message: `Parent is ${parent.type}` },
       ]);
