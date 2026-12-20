@@ -1,0 +1,75 @@
+curl -X POST '${[ base_url ]}/api/auth/sign-up/email' -H 'Origin: ${[ base_url ]}' -H 'Content-Type: application/json' --data-raw '{"email":"jane@example.com","password":"password1234","name":"Jane Doe","firstName":"Jane","lastName":"Doe","username":"jane","baseCurrency":"IRR"}' ;
+
+curl -X POST '${[ base_url ]}/api/auth/sign-in/email' -H 'Origin: ${[ base_url ]}' -H 'Content-Type: application/json' --data-raw '{"email":"jane@example.com","password":"password1234"}' ;
+
+curl -X POST '${[ base_url ]}/api/auth/sign-in/username' -H 'Origin: ${[ base_url ]}' -H 'Content-Type: application/json' --data-raw '{"username":"jane","password":"password1234"}' ;
+
+curl -X GET '${[ base_url ]}/api/auth/get-session' -H 'Origin: ${[ base_url ]}' -H 'Authorization: Bearer ${[ token ]}' ;
+
+curl -X POST '${[ base_url ]}/api/auth/sign-out' -H 'Origin: ${[ base_url ]}' -H 'Authorization: Bearer ${[ token ]}' -H 'Content-Type: application/json' --data-raw '{}' ;
+
+curl -X GET '${[ base_url ]}/api/me' -H 'Authorization: Bearer ${[ token ]}' ;
+
+curl -X PATCH '${[ base_url ]}/api/me' -H 'Authorization: Bearer ${[ token ]}' -H 'Content-Type: application/json' --data-raw '{"firstName":"Jane","lastName":"Doe","baseCurrency":"USD"}' ;
+
+curl -X GET '${[ base_url ]}/api/balance?includeArchived=false' -H 'Authorization: Bearer ${[ token ]}' ;
+
+curl -X GET '${[ base_url ]}/api/accounts?includeArchived=false&type=BANK&type=CASH' -H 'Authorization: Bearer ${[ token ]}' ;
+
+curl -X POST '${[ base_url ]}/api/accounts' -H 'Authorization: Bearer ${[ token ]}' -H 'Content-Type: application/json' --data-raw '{"name":"Main bank","type":"BANK","institutionId":null,"currency":"IRR","initialBalance":"1000000","rate":"1","description":"Salary account"}' ;
+
+curl -X GET '${[ base_url ]}/api/accounts/${[ account_id ]}' -H 'Authorization: Bearer ${[ token ]}' ;
+
+curl -X PATCH '${[ base_url ]}/api/accounts/${[ account_id ]}' -H 'Authorization: Bearer ${[ token ]}' -H 'Content-Type: application/json' --data-raw '{"name":"Main bank (renamed)","rate":"1"}' ;
+
+curl -X PATCH '${[ base_url ]}/api/accounts/${[ account_id ]}' -H 'Authorization: Bearer ${[ token ]}' -H 'Content-Type: application/json' --data-raw '{"isArchived":true}' ;
+
+curl -X GET '${[ base_url ]}/api/institutions?mine=false&search=' -H 'Authorization: Bearer ${[ token ]}' ;
+
+curl -X POST '${[ base_url ]}/api/institutions' -H 'Authorization: Bearer ${[ token ]}' -H 'Content-Type: application/json' --data-raw '{"title":"My credit union","icon":null}' ;
+
+curl -X GET '${[ base_url ]}/api/institutions/${[ institution_id ]}' -H 'Authorization: Bearer ${[ token ]}' ;
+
+curl -X PATCH '${[ base_url ]}/api/institutions/${[ institution_id ]}' -H 'Authorization: Bearer ${[ token ]}' -H 'Content-Type: application/json' --data-raw '{"title":"My credit union (renamed)"}' ;
+
+curl -X DELETE '${[ base_url ]}/api/institutions/${[ institution_id ]}' -H 'Authorization: Bearer ${[ token ]}' ;
+
+curl -X GET '${[ base_url ]}/api/categories?type=EXPENSE&view=tree' -H 'Authorization: Bearer ${[ token ]}' ;
+
+curl -X POST '${[ base_url ]}/api/categories' -H 'Authorization: Bearer ${[ token ]}' -H 'Content-Type: application/json' --data-raw '{"title":"Groceries","type":"EXPENSE","parentId":null}' ;
+
+curl -X POST '${[ base_url ]}/api/categories' -H 'Authorization: Bearer ${[ token ]}' -H 'Content-Type: application/json' --data-raw '{"title":"Fruit","parentId":"${[ category_id ]}"}' ;
+
+curl -X GET '${[ base_url ]}/api/categories/${[ category_id ]}' -H 'Authorization: Bearer ${[ token ]}' ;
+
+curl -X PATCH '${[ base_url ]}/api/categories/${[ category_id ]}' -H 'Authorization: Bearer ${[ token ]}' -H 'Content-Type: application/json' --data-raw '{"title":"Food","parentId":null}' ;
+
+curl -X DELETE '${[ base_url ]}/api/categories/${[ category_id ]}' -H 'Authorization: Bearer ${[ token ]}' ;
+
+curl -X GET '${[ base_url ]}/api/tags?search=' -H 'Authorization: Bearer ${[ token ]}' ;
+
+curl -X POST '${[ base_url ]}/api/tags' -H 'Authorization: Bearer ${[ token ]}' -H 'Content-Type: application/json' --data-raw '{"title":"vacation"}' ;
+
+curl -X GET '${[ base_url ]}/api/tags/${[ tag_id ]}' -H 'Authorization: Bearer ${[ token ]}' ;
+
+curl -X PATCH '${[ base_url ]}/api/tags/${[ tag_id ]}' -H 'Authorization: Bearer ${[ token ]}' -H 'Content-Type: application/json' --data-raw '{"title":"travel"}' ;
+
+curl -X DELETE '${[ base_url ]}/api/tags/${[ tag_id ]}' -H 'Authorization: Bearer ${[ token ]}' ;
+
+curl -X GET '${[ base_url ]}/api/transactions?limit=50&accountId=${[ account_id ]}&type=EXPENSE&from=2026-01-01&to=2026-12-31' -H 'Authorization: Bearer ${[ token ]}' ;
+
+curl -X POST '${[ base_url ]}/api/transactions' -H 'Authorization: Bearer ${[ token ]}' -H 'Content-Type: application/json' --data-raw '{"accountId":"${[ account_id ]}","type":"EXPENSE","amount":"250000","categoryId":"${[ category_id ]}","occurredAt":"2026-12-20T10:00:00Z","tagIds":[],"description":"Weekly groceries"}' ;
+
+curl -X GET '${[ base_url ]}/api/transactions/${[ transaction_id ]}' -H 'Authorization: Bearer ${[ token ]}' ;
+
+curl -X PATCH '${[ base_url ]}/api/transactions/${[ transaction_id ]}' -H 'Authorization: Bearer ${[ token ]}' -H 'Content-Type: application/json' --data-raw '{"amount":"300000","tagIds":["${[ tag_id ]}"],"description":"Weekly groceries + snacks"}' ;
+
+curl -X DELETE '${[ base_url ]}/api/transactions/${[ transaction_id ]}' -H 'Authorization: Bearer ${[ token ]}' ;
+
+curl -X POST '${[ base_url ]}/api/transfers' -H 'Authorization: Bearer ${[ token ]}' -H 'Content-Type: application/json' --data-raw '{"fromAccountId":"${[ account_id ]}","toAccountId":"${[ to_account_id ]}","amount":"500000","occurredAt":"2026-12-20T10:00:00Z","tagIds":[],"description":"Move to savings"}' ;
+
+curl -X GET '${[ base_url ]}/api/transfers/${[ transfer_id ]}' -H 'Authorization: Bearer ${[ token ]}' ;
+
+curl -X PATCH '${[ base_url ]}/api/transfers/${[ transfer_id ]}' -H 'Authorization: Bearer ${[ token ]}' -H 'Content-Type: application/json' --data-raw '{"amount":"600000","description":"Move to savings (updated)"}' ;
+
+curl -X DELETE '${[ base_url ]}/api/transfers/${[ transfer_id ]}' -H 'Authorization: Bearer ${[ token ]}'
