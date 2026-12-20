@@ -92,12 +92,14 @@ model Verification {
 // ─────────────────────────────────────────────────────────────
 
 /// The organisation holding an account's money: a specific bank ("Bank Mellat"),
-/// card issuer, wallet provider ("PayPal"), broker… The *kind* of account is
-/// `Account.type`, not this. `userId = null` → global/seeded entry visible to
-/// everyone; otherwise a custom entry created by that user.
+/// card issuer, wallet provider ("PayPal"), broker… `type` is the kind of account
+/// it typically offers (used to filter institutions when picking one for an
+/// account); it is not enforced against `Account.type`. `userId = null` →
+/// global/seeded entry visible to everyone; otherwise a custom entry created by that user.
 model Institution {
-  id        String   @id @default(cuid())
+  id        String      @id @default(cuid())
   title     String
+  type      AccountType @default(BANK)
   icon      String? // logo URL or icon key
   userId    String?
   user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -107,12 +109,14 @@ model Institution {
   accounts Account[]
 
   @@index([userId])
+  @@index([type])
   @@map("institution")
 }
 
 enum AccountType {
   CASH
   BANK
+  NEO_BANK
   CREDIT_CARD
   DIGITAL_WALLET
   INVESTMENT

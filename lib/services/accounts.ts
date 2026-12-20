@@ -18,7 +18,7 @@ const accountSelect = {
   isArchived: true,
   createdAt: true,
   updatedAt: true,
-  institution: { select: { id: true, title: true, icon: true } },
+  institution: { select: { id: true, title: true, type: true, icon: true } },
 } satisfies Prisma.AccountSelect;
 
 type AccountRow = Prisma.AccountGetPayload<{ select: typeof accountSelect }>;
@@ -89,7 +89,7 @@ async function assertNameAvailable(userId: string, name: string, excludeId?: str
 
 export async function createAccount(userId: string, baseCurrency: string, input: CreateAccountInput) {
   await assertNameAvailable(userId, input.name);
-  if (input.institutionId) await requireVisibleInstitution(userId, input.institutionId);
+  if (input.institutionId) await requireVisibleInstitution(userId, input.institutionId, input.type);
 
   const row = await prisma.account.create({
     data: {
@@ -108,12 +108,16 @@ export async function createAccount(userId: string, baseCurrency: string, input:
 export async function updateAccount(userId: string, id: string, input: UpdateAccountInput) {
   const existing = await prisma.account.findFirst({
     where: { id, userId },
-    select: { currency: true, _count: { select: { transactions: true } } },
+    select: { currency: true, type: true, institutionId: true, _count: { select: { transactions: true } } },
   });
   if (!existing) throw notFound("Account");
 
   if (input.name) await assertNameAvailable(userId, input.name, id);
-  if (input.institutionId) await requireVisibleInstitution(userId, input.institutionId);
+  // Re-check when either side changes: the type alone can make the current institution invalid.
+  const institutionId = input.institutionId === undefined ? existing.institutionId : input.institutionId;
+  if (institutionId && (input.institutionId !== undefined || input.type !== undefined)) {
+    await requireVisibleInstitution(userId, institutionId, input.type ?? existing.type);
+  }
 
   // Changing currency would silently reinterpret every recorded amount.
   if (input.currency && input.currency !== existing.currency && existing._count.transactions > 0) {

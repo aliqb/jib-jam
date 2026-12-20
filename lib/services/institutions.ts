@@ -2,15 +2,18 @@ import "server-only";
 import { prisma } from "@/lib/db";
 import { conflict, forbidden, notFound } from "@/lib/api/errors";
 import type { Prisma } from "@/lib/generated/prisma/client";
-import type {
-  CreateInstitutionInput,
-  ListInstitutionsQuery,
-  UpdateInstitutionInput,
+import type { AccountType } from "@/lib/generated/prisma/enums";
+import {
+  institutionTypesFor,
+  type CreateInstitutionInput,
+  type ListInstitutionsQuery,
+  type UpdateInstitutionInput,
 } from "@/lib/validations/institution";
 
 const institutionSelect = {
   id: true,
   title: true,
+  type: true,
   icon: true,
   userId: true,
   createdAt: true,
@@ -24,6 +27,11 @@ function toDto({ userId, ...rest }: InstitutionRow) {
   return { ...rest, isGlobal: userId === null };
 }
 
+function institutionTypeFilter(accountType: AccountType): Prisma.InstitutionWhereInput {
+  const types = institutionTypesFor(accountType);
+  return types ? { type: { in: types } } : {};
+}
+
 const visibleTo = (userId: string): Prisma.InstitutionWhereInput => ({ OR: [{ userId: null }, { userId }] });
 
 export async function listInstitutions(userId: string, query: ListInstitutionsQuery) {
@@ -32,6 +40,8 @@ export async function listInstitutions(userId: string, query: ListInstitutionsQu
       AND: [
         query.mine ? { userId } : visibleTo(userId),
         query.search ? { title: { contains: query.search, mode: "insensitive" } } : {},
+        query.type ? { type: { in: query.type } } : {},
+        query.accountType ? institutionTypeFilter(query.accountType) : {},
       ],
     },
     select: institutionSelect,
@@ -71,7 +81,7 @@ async function assertTitleAvailable(userId: string, title: string, excludeId?: s
 export async function createInstitution(userId: string, input: CreateInstitutionInput) {
   await assertTitleAvailable(userId, input.title);
   const row = await prisma.institution.create({
-    data: { userId, title: input.title, icon: input.icon ?? null },
+    data: { userId, title: input.title, type: input.type, icon: input.icon ?? null },
     select: institutionSelect,
   });
   return toDto(row);

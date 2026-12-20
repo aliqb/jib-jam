@@ -24,9 +24,9 @@ curl -X PATCH '${[ base_url ]}/api/accounts/${[ account_id ]}' -H 'Authorization
 
 curl -X PATCH '${[ base_url ]}/api/accounts/${[ account_id ]}' -H 'Authorization: Bearer ${[ token ]}' -H 'Content-Type: application/json' --data-raw '{"isArchived":true}' ;
 
-curl -X GET '${[ base_url ]}/api/institutions?mine=false&search=' -H 'Authorization: Bearer ${[ token ]}' ;
+curl -X GET '${[ base_url ]}/api/institutions?mine=false&search=&type=BANK&accountType=CREDIT_CARD' -H 'Authorization: Bearer ${[ token ]}' ;
 
-curl -X POST '${[ base_url ]}/api/institutions' -H 'Authorization: Bearer ${[ token ]}' -H 'Content-Type: application/json' --data-raw '{"title":"My credit union","icon":null}' ;
+curl -X POST '${[ base_url ]}/api/institutions' -H 'Authorization: Bearer ${[ token ]}' -H 'Content-Type: application/json' --data-raw '{"title":"My credit union","type":"BANK","icon":null}' ;
 
 curl -X GET '${[ base_url ]}/api/institutions/${[ institution_id ]}' -H 'Authorization: Bearer ${[ token ]}' ;
 

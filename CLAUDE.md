@@ -36,7 +36,7 @@ A personal finance tracker. Users create accounts (bank, cash and so on), record
   - Account balance = `initialBalance` + inflows − outflows. Total balance = Σ(account balance × `account.rate`), in the user's `baseCurrency`.
   - A transfer is two rows: the `TRANSFER_OUT` leg's `transferPeerId` points at the `TRANSFER_IN` leg. Create and delete both legs in one DB transaction.
   - A transaction has a single `categoryId`, which can be a parent or a child category. There is no separate subCategory field. `categoryId` is required for income and expense (enforced in code) and null for transfers.
-  - `Account.type` (CASH, BANK, CREDIT_CARD and so on) is what kind of account it is. `Account.institutionId` (optional) is which specific bank or provider holds it. Don't put account kinds in `Institution`.
+  - `Account.type` (CASH, BANK, CREDIT_CARD and so on) is what kind of account it is. `Account.institutionId` (optional) is which specific bank or provider holds it. `Institution.type` reuses `AccountType` to say what kind of account an institution typically offers (for filtering the picker). Banks also issue credit cards, so `GET /api/institutions?accountType=CREDIT_CARD` returns BANK and NEO_BANK institutions too, and `?accountType=BANK` includes NEO_BANK (`institutionTypesFor`, also enforced on account create/update). The type isn't enforced against `Account.type`. Don't create institutions that are really account kinds (e.g. a "Cash" institution).
   - `Category` and `Tag` are per user. An `Institution` with `userId = null` is a global, seeded entry; otherwise it's the user's custom entry.
   - Every query must be scoped to the session user's `userId`. Accounts are archived (`isArchived`), not deleted.
 

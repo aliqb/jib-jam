@@ -1,6 +1,8 @@
 import "server-only";
 import { prisma } from "@/lib/db";
 import { badRequest, conflict } from "@/lib/api/errors";
+import type { AccountType } from "@/lib/generated/prisma/enums";
+import { canHoldAccount } from "@/lib/validations/institution";
 
 /**
  * Lookups that validate ids coming *inside a request body* belong to the user.
@@ -43,12 +45,25 @@ export async function requireTags(userId: string, tagIds: string[], field = "tag
   }
 }
 
-/** Global institutions (`userId = null`) and the user's own are usable. */
-export async function requireVisibleInstitution(userId: string, institutionId: string, field = "institutionId") {
+/**
+ * Global institutions (`userId = null`) and the user's own are usable, and only
+ * for account types they can hold (`canHoldAccount`).
+ */
+export async function requireVisibleInstitution(
+  userId: string,
+  institutionId: string,
+  accountType: AccountType,
+  field = "institutionId",
+) {
   const institution = await prisma.institution.findFirst({
     where: { id: institutionId, OR: [{ userId: null }, { userId }] },
-    select: { id: true },
+    select: { id: true, type: true },
   });
   if (!institution) throw badRequest("Institution not found", [{ path: field, message: "Unknown institution" }]);
+  if (!canHoldAccount(institution.type, accountType)) {
+    throw badRequest("Institution doesn't offer this account type", [
+      { path: field, message: `A ${institution.type} institution can't hold a ${accountType} account` },
+    ]);
+  }
   return institution;
 }

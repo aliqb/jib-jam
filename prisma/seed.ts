@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../lib/generated/prisma/client";
+import type { AccountType } from "../lib/generated/prisma/enums";
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
@@ -10,9 +11,10 @@ const prisma = new PrismaClient({
  * Global institutions (userId = null), visible to every user.
  * Users can add their own institutions for anything missing here.
  * `icon` is a public URL (files live in public/icons/Banks).
- * Re-running the seed adds missing titles and syncs icons; it never deletes.
+ * `type` defaults to BANK; neo banks are NEO_BANK.
+ * Re-running the seed adds missing titles and syncs type and icon; it never deletes.
  */
-const GLOBAL_INSTITUTIONS: { title: string; icon?: string }[] = [
+const GLOBAL_INSTITUTIONS: { title: string; type?: AccountType; icon?: string }[] = [
   { title: "بانک ملی ایران", icon: "/icons/Banks/Melli.svg" },
   { title: "بانک ملت", icon: "/icons/Banks/Mellat.svg" },
   { title: "بانک صادرات ایران", icon: "/icons/Banks/Saderat.svg" },
@@ -45,27 +47,25 @@ const GLOBAL_INSTITUTIONS: { title: string; icon?: string }[] = [
   { title: "بانک تجارت ایران و اروپا", icon: "/icons/Banks/Iran_Europe.svg" },
   { title: "بانک مشترک ایران و ونزوئلا", icon: "/icons/Banks/Iran_Venezuela.svg" },
   // Neo banks
-  { title: "باجت", icon: "/icons/Banks/Bajet.svg" },
-  { title: "بانکینو", icon: "/icons/Banks/Bankino.svg" },
-  { title: "بلو", icon: "/icons/Banks/Blu.svg" },
-  { title: "فراز بانک", icon: "/icons/Banks/Faraz_Bank.svg" },
-  { title: "متابانک", icon: "/icons/Banks/Meta_Bank.svg" },
-  { title: "امید بانک", icon: "/icons/Banks/Omid_Bank.svg" },
-  { title: "کیو بانک", icon: "/icons/Banks/Q_Bank.svg" },
-  { title: "رد بانک", icon: "/icons/Banks/Red_Bank.svg" },
-  { title: "سپینو", icon: "/icons/Banks/Sepino.svg" },
-  { title: "توبانک", icon: "/icons/Banks/Tu-Bank.svg" },
-  { title: "ویپاد", icon: "/icons/Banks/Wepod.svg" },
+  { title: "باجت", type: "NEO_BANK", icon: "/icons/Banks/Bajet.svg" },
+  { title: "بانکینو", type: "NEO_BANK", icon: "/icons/Banks/Bankino.svg" },
+  { title: "بلو", type: "NEO_BANK", icon: "/icons/Banks/Blu.svg" },
+  { title: "فراز بانک", type: "NEO_BANK", icon: "/icons/Banks/Faraz_Bank.svg" },
+  { title: "متابانک", type: "NEO_BANK", icon: "/icons/Banks/Meta_Bank.svg" },
+  { title: "امید بانک", type: "NEO_BANK", icon: "/icons/Banks/Omid_Bank.svg" },
+  { title: "کیو بانک", type: "NEO_BANK", icon: "/icons/Banks/Q_Bank.svg" },
+  { title: "رد بانک", type: "NEO_BANK", icon: "/icons/Banks/Red_Bank.svg" },
+  { title: "سپینو", type: "NEO_BANK", icon: "/icons/Banks/Sepino.svg" },
+  { title: "توبانک", type: "NEO_BANK", icon: "/icons/Banks/Tu-Bank.svg" },
+  { title: "ویپاد", type: "NEO_BANK", icon: "/icons/Banks/Wepod.svg" },
 ];
 
 async function main() {
-  for (const institution of GLOBAL_INSTITUTIONS) {
-    const exists = await prisma.institution.findFirst({
-      where: { userId: null, title: institution.title },
-    });
-    if (!exists) await prisma.institution.create({ data: institution });
-    else if (exists.icon !== (institution.icon ?? null))
-      await prisma.institution.update({ where: { id: exists.id }, data: { icon: institution.icon ?? null } });
+  for (const { title, type = "BANK", icon = null } of GLOBAL_INSTITUTIONS) {
+    const exists = await prisma.institution.findFirst({ where: { userId: null, title } });
+    if (!exists) await prisma.institution.create({ data: { title, type, icon } });
+    else if (exists.type !== type || exists.icon !== icon)
+      await prisma.institution.update({ where: { id: exists.id }, data: { type, icon } });
   }
   console.log(`Seeded ${GLOBAL_INSTITUTIONS.length} global institutions.`);
 }
